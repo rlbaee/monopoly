@@ -48,9 +48,10 @@ create or replace function public.create_profile_for_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_name text;
 begin
-  v_name := nullif(trim(new.raw_user_meta_data ->> 'username'), '');
-  if v_name is null or length(v_name) < 2 or length(v_name) > 18 then
-    raise exception 'Имя игрока должно содержать от 2 до 18 символов';
+  v_name := left(coalesce(nullif(trim(new.raw_user_meta_data ->> 'username'), ''), split_part(new.email, '@', 1)), 18);
+  if length(v_name) < 2 then v_name := 'Игрок'; end if;
+  if exists (select 1 from public.profiles where username_key = lower(trim(v_name))) then
+    v_name := left(v_name, 11) || '-' || left(new.id::text, 6);
   end if;
   insert into public.profiles(id, username) values (new.id, v_name);
   return new;
