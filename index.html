@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
@@ -50,7 +50,7 @@
   <dialog id="money-dialog" class="modal"><form method="dialog"><button class="modal-close" aria-label="Закрыть">×</button><span class="eyebrow" id="dialog-eyebrow">БАНК</span><h2 id="dialog-title">Получить деньги</h2><p id="dialog-copy">Укажи сумму операции.</p><label class="dialog-person hidden" id="request-person"><span>У кого запросить</span><select id="request-recipient"></select></label><label class="dialog-amount"><span>Сумма</span><span class="amount-input"><input id="dialog-amount" inputmode="numeric" type="number" min="1" step="1" placeholder="0" /><span>$</span></span></label><div class="modal-actions"><button class="button button-light" value="cancel">Отмена</button><button class="button button-primary" id="confirm-money" value="confirm">Подтвердить</button></div></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
 
