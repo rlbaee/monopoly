@@ -1,0 +1,70 @@
+const STORE = 'friends-monopoly-v1';
+const COLORS = ['#597a58','#bb765e','#7c8eaa','#bd9860','#82729d','#648d8a'];
+const TOKENS = ['☕','🛋','🦞','🦆','🐈','🎸'];
+const PROPERTIES = [
+  {name:'Зубы Росса',price:200,rent:25,color:'#8caec4'},
+  {name:'Пирсон с полицией',price:180,rent:22,color:'#8caec4'},
+  {name:'Квартира 19',price:260,rent:32,color:'#d8bd74'},
+  {name:'Все благодарности',price:200,rent:25,color:'#d8bd74'},
+  {name:'Такси бабушки Фиби',price:240,rent:30,color:'#d8bd74'},
+  {name:'Свадебные платья',price:160,rent:20,color:'#c58b9b'},
+  {name:'Кот',price:140,rent:18,color:'#c58b9b'},
+  {name:'Электричество Трибиани',price:150,rent:20,color:'#a2a27b'},
+  {name:'Пляж',price:140,rent:18,color:'#a2a27b'},
+  {name:'Квартира 20',price:260,rent:32,color:'#d8bd74'},
+  {name:'Кухонный гарнитур',price:240,rent:30,color:'#b97c62'},
+  {name:'Квартира Джо',price:280,rent:35,color:'#b97c62'},
+  {name:'Пончик',price:200,rent:25,color:'#81a090'},
+  {name:'Рейчел готовит',price:180,rent:22,color:'#81a090'},
+  {name:'Центральная кофейня',price:220,rent:28,color:'#81a090'},
+  {name:'Такси расслабления',price:240,rent:30,color:'#bb765e'},
+  {name:'Такси Джо',price:220,rent:28,color:'#bb765e'},
+  {name:'Квартира Моники',price:320,rent:40,color:'#786d9e'},
+  {name:'Вечеринка Джо',price:280,rent:35,color:'#786d9e'},
+  {name:'Ботинки Джо',price:260,rent:32,color:'#786d9e'},
+  {name:'Гетцель',price:320,rent:40,color:'#d8bd74'},
+  {name:'Квартира 14',price:300,rent:38,color:'#d8bd74'},
+  {name:'Гараж',price:280,rent:35,color:'#8caec4'},
+  {name:'Квартира 19',price:300,rent:38,color:'#8caec4'},
+  {name:'Квартира 20',price:320,rent:40,color:'#8caec4'},
+  {name:'Смена работы',price:240,rent:30,color:'#c58b9b'},
+  {name:'Гель для волос',price:200,rent:25,color:'#c58b9b'},
+  {name:'Росс и динозавры',price:260,rent:32,color:'#81a090'},
+  {name:'Обезьяна Марсель',price:280,rent:35,color:'#81a090'},
+  {name:'Трёхногий стол',price:300,rent:38,color:'#b97c62'},
+];
+// Approximate 40-square route: ten squares per side, with corners and event spaces.
+const PROPERTY_ON_SPACE = new Map([1,3,5,6,8,9,11,12,13,14,15,16,18,19,21,23,24,25,26,27,28,29,31,32,34,35,37,39].map((space,index)=>[space,index]));
+const CARD_SPACES = new Set([2,7,17,22,33,36]);
+const $ = s => document.querySelector(s);
+const state = {user:localStorage.getItem('friends-monopoly-user')||'', room:null, pending:null, toastTimer:null};
+function readRooms(){try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch{return {}}}
+function writeRoom(){if(!state.room)return;const all=readRooms();all[state.room.code]=state.room;localStorage.setItem(STORE,JSON.stringify(all));render()}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(n){return new Intl.NumberFormat('ru-RU').format(n)+' ₽'}
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
+function log(text){state.room.log.unshift({text,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});state.room.log=state.room.log.slice(0,12)}
+function makeRoom(name){const id=code();state.room={code:id,title:'Вечер у '+name,host:name,players:[{name,money:1500,pos:0,props:[],color:COLORS[0],token:TOKENS[0],jail:false}],turn:0,rolled:false,log:[],created:Date.now()};log(name+' открыл(а) комнату');writeRoom();localStorage.setItem('friends-monopoly-active',id);showGame()}
+function enterRoom(id,name){const room=readRooms()[id];if(!room){toast('Комната не найдена. Проверь код.');return}if(!room.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){if(room.players.length>=6){toast('В комнате уже 6 игроков.');return}const i=room.players.length;room.players.push({name,money:1500,pos:0,props:[],color:COLORS[i],token:TOKENS[i],jail:false});room.log.unshift({text:name+' присоединился(ась) к игре',time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})})}state.room=room;state.room.code=id;localStorage.setItem('friends-monopoly-active',id);writeRoom();showGame()}
+function showGame(){if(!state.room)return;$('#lobby').classList.add('hidden');$('#game').classList.remove('hidden');$('#game-title').textContent=state.room.title;$('#room-code-view').textContent=state.room.code;$('#connection-label').textContent='Локальная партия';render()}
+function render(){const r=state.room;if(!r)return;const active=r.players[r.turn];$('#current-player').textContent=active?.name||'—';$('#turn-status').textContent=active?.name===state.user?'Ваш ход':'Ход игрока';$('#roll-dice').disabled=active?.name!==state.user;$('#roll-dice').style.opacity=$('#roll-dice').disabled?'.5':'1';$('#roll-dice').innerHTML=r.rolled?'Передать ход <span>↗</span>':'Бросить кубики <span>↗</span>';$('#players-list').innerHTML=r.players.map((p,i)=>`<article class="player-card"><div class="player-token" style="background:${p.color}20;color:${p.color}">${p.token}</div><div class="player-info"><div class="player-name">${safe(p.name)}${p.name===r.host?' · банк':''}</div><div class="player-meta">${p.props.length} участков${i===r.turn?' · ходит':''}</div></div><div class="player-money">${money(p.money)}</div></article>`).join('');$('#bank-list').innerHTML=r.players.map(p=>`<div class="bank-row"><div class="bank-person"><i style="--token:${p.color}"></i>${safe(p.name)}</div><span class="bank-value">${money(p.money)}</span></div>`).join('');const owned=new Set(r.players.flatMap(p=>p.props));const available=PROPERTIES.map((p,i)=>({...p,index:i})).filter(p=>!owned.has(p.index));$('#properties-count').textContent=`${available.length} свободно`;$('#property-list').innerHTML=available.map(p=>`<div class="property-row"><div class="property-color" style="--prop:${p.color}"></div><div><div class="property-name">${safe(p.name)}</div><div class="property-rent">Аренда ${money(p.rent)}</div></div><div class="property-side"><span class="property-price">${money(p.price)}</span><button class="buy-button" data-buy="${p.index}" ${active?.name!==state.user||!r.rolled||r.landIndex!==p.index||active.money<p.price?'disabled':''}>Купить</button></div></div>`).join('')||'<div class="empty-activity">Свободных участков не осталось.</div>';$('#activity-list').innerHTML=r.log.map(x=>`<div class="activity-item"><span class="activity-time">${safe(x.time)}</span><span class="activity-text">${safe(x.text)}</span></div>`).join('')||'<div class="empty-activity">Пока тихо. Бросайте кубики!</div>'}
+function roll(){const r=state.room,p=r?.players[r.turn];if(!p||p.name!==state.user||r.rolled)return;const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),steps=a+b;$('#die-one').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][a-1];$('#die-two').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][b-1];const old=p.pos;p.pos=(p.pos+steps)%40;const propIndex=PROPERTY_ON_SPACE.get(p.pos);r.landIndex=propIndex??null;let msg=`${p.name} выбросил(а) ${a+b} и переместился(ась) на клетку ${p.pos+1}.`;if(old+steps>=40){p.money+=200;msg+=' Старт: +200 ₽.'}if(propIndex!==undefined){const landing=PROPERTIES[propIndex];const owner=r.players.find(q=>q.props.includes(propIndex));if(owner&&owner!==p){p.money-=landing.rent;owner.money+=landing.rent;msg+=` Аренда ${money(landing.rent)} игроку ${owner.name}.`}else if(!owner){msg+=` Здесь «${landing.name}» за ${money(landing.price)}.`}else{msg+=' Ваш участок.'}}else if(p.pos===10){msg+=' Вы на визите у Джо — отдыхай.'}else if(p.pos===20){msg+=' Свободная парковка. Можно выдохнуть.'}else if(p.pos===30){p.pos=10;msg+=' Пора в гости к Джо.'}else if(p.pos===4){p.money-=200;msg+=' Налог: −200 ₽.'}else if(p.pos===38){p.money-=100;msg+=' Непредвиденные расходы: −100 ₽.'}else if(CARD_SPACES.has(p.pos)){const draw=Math.random();if(draw<.5){p.money+=50;msg+=' Карта удачи: +50 ₽.'}else{p.money-=50;msg+=' Карта расходов: −50 ₽.'}}$('#landing-message').textContent=msg;r.rolled=true;log(msg);writeRoom()}
+function buy(index){const r=state.room,p=r.players[r.turn],prop=PROPERTIES[index];if(!r.rolled||r.landIndex!==index||p.name!==state.user||p.money<prop.price)return;state.pending=index;$('#purchase-title').textContent='Купить участок?';$('#purchase-copy').textContent=`«${prop.name}» стоит ${money(prop.price)}. После покупки у тебя останется ${money(p.money-prop.price)}.`;$('#purchase-dialog').showModal()}
+function confirmBuy(){if(state.pending===null)return;const r=state.room,p=r.players[r.turn],index=state.pending,prop=PROPERTIES[index];if(p.money<prop.price)return;p.money-=prop.price;p.props.push(index);log(`${p.name} купил(а) «${prop.name}» за ${money(prop.price)}`);state.pending=null;writeRoom();$('#landing-message').textContent=`«${prop.name}» теперь твой участок. Следующий игрок может бросать кубики.`}
+function nextTurn(){const r=state.room;r.turn=(r.turn+1)%r.players.length;r.rolled=false;r.landIndex=null;$('#landing-message').textContent=`Теперь ходит ${r.players[r.turn].name}. Передай телефон или открой партию на своём устройстве.`;log(`Ход игрока ${r.players[r.turn].name}`);writeRoom()}
+$('#create-room').addEventListener('click',()=>{const name=$('#username').value.trim();if(!name){toast('Сначала введи своё имя.');$('#username').focus();return}state.user=name;localStorage.setItem('friends-monopoly-user',name);makeRoom(name)});
+$('#join-room').addEventListener('click',()=>{const name=$('#username').value.trim(),id=$('#room-code').value.trim().toUpperCase();if(!name||!id){toast('Введи имя и код комнаты.');return}state.user=name;localStorage.setItem('friends-monopoly-user',name);enterRoom(id,name)});
+$('#roll-dice').addEventListener('click',()=>{if(state.room?.rolled)nextTurn();else roll()});
+$('#property-list').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b)buy(Number(b.dataset.buy))});
+$('#confirm-purchase').addEventListener('click',e=>{e.preventDefault();confirmBuy();$('#purchase-dialog').close('buy')});
+$('#share-room').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(state.room.code);toast('Код скопирован')}catch{toast('Код комнаты: '+state.room.code)}});
+$('#add-player').addEventListener('click',()=>{const name=prompt('Имя нового игрока');if(!name?.trim())return;const r=state.room;if(r.players.length>=6){toast('За столом уже 6 игроков.');return}if(r.players.some(p=>p.name.toLowerCase()===name.trim().toLowerCase())){toast('Такой игрок уже за столом.');return}const i=r.players.length;r.players.push({name:name.trim(),money:1500,pos:0,props:[],color:COLORS[i],token:TOKENS[i],jail:false});log(name.trim()+' сел(а) за стол');writeRoom()});
+$('#exit-room').addEventListener('click',()=>{localStorage.removeItem('friends-monopoly-active');state.room=null;$('#game').classList.add('hidden');$('#lobby').classList.remove('hidden');$('#room-code').value='';});
+$('#profile-button').addEventListener('click',()=>{const name=prompt('Твоё имя',state.user);if(name?.trim()){state.user=name.trim();localStorage.setItem('friends-monopoly-user',state.user);$('#username').value=state.user;if(state.room)render()}});
+window.addEventListener('storage',e=>{if(e.key===STORE&&state.room){const updated=readRooms()[state.room.code];if(updated){state.room=updated;render()}}});
+window.addEventListener('storage',e=>{if(e.key===STORE&&state.room&&state.room.rolled){const updated=readRooms()[state.room.code];if(updated&&updated.turn!==state.room.turn){state.room=updated;render()}}});
+$('#username').value=state.user;
+$('#die-one').textContent='⚀';$('#die-two').textContent='⚀';
+const active=localStorage.getItem('friends-monopoly-active');if(active){const r=readRooms()[active];if(r){state.room=r;showGame()}}
+
